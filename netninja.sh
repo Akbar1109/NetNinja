@@ -1,17 +1,75 @@
 #!/bin/bash
+check_dependencies() {
+    local missing=()
+
+    for pkg in toilet nmap; do
+        if ! command -v "$pkg" >/dev/null 2>&1; then
+            echo -e "\033[1;31m[!] $pkg is not installed.\033[0m"
+            missing+=("$pkg")
+        else
+            echo -e "\033[1;32m[+] $pkg is already installed.\033[0m"
+        fi
+    done
+
+    if [ ${#missing[@]} -eq 0 ]; then
+        echo -e "\033[1;32mAll dependencies are installed!\033[0m"
+        return 0
+    fi
+
+    echo -e "\033[1;33mInstalling missing dependencies...\033[0m"
+
+    if command -v apt-get >/dev/null 2>&1; then
+        sudo apt-get update -qq &&
+        sudo DEBIAN_FRONTEND=noninteractive apt-get install -y "${missing[@]}"
+
+    elif command -v dnf >/dev/null 2>&1; then
+        sudo dnf install -y "${missing[@]}"
+
+    elif command -v yum >/dev/null 2>&1; then
+        sudo yum install -y "${missing[@]}"
+
+    elif command -v pacman >/dev/null 2>&1; then
+        sudo pacman -Sy --noconfirm --needed "${missing[@]}"
+
+    elif command -v apk >/dev/null 2>&1; then
+        sudo apk add --no-interactive "${missing[@]}"
+
+    elif command -v zypper >/dev/null 2>&1; then
+        sudo zypper --non-interactive install "${missing[@]}"
+
+    else
+        echo -e "\033[1;31mERROR: Unsupported package manager!\033[0m"
+        return 1
+    fi
+
+    if [ $? -ne 0 ]; then
+        echo -e "\033[1;31mERROR: Dependency installation failed!\033[0m"
+        exit 1
+    fi
+
+    for pkg in "${missing[@]}"; do
+        if ! command -v "$pkg" >/dev/null 2>&1; then
+            echo -e "\033[1;31mERROR: $pkg is still missing!\033[0m"
+            exit 1
+        fi
+    done
+
+    echo -e "\033[1;32mAll dependencies installed successfully!\033[0m"
+}
+check_dependencies || exit 1
+
 clear
 
 echo -e "\033[1;32m"
 toilet -f mono12 --metal "NetNinja"
-echo -e "\033[1;31mNetworking made Simple!!                    By:Mhd.Akbar\033[0m"
-echo "version 2.0 , more tools will be added!!"
+echo -e "\033[1;31mNetworking made Simple!!                    By:Mhd.Akbar\nVersion 2.0, more tools will be added soon!!\033[0m"
 echo "select an option:"
 echo "[1] Network discovery"
 echo "[2] Port + Services"
 echo "[3] Quick scan"
 echo "[4] OS detection"
 echo "[5] UDP scan"
-echo "[6]Subnet calculator"
+echo "[6] Subnet calculator"
 echo "[7] Exit"
 echo "Enter a valid choice:"
 read choice
@@ -93,13 +151,9 @@ case $choice in
     echo "Total Hosts      : $total_hosts"
     ;;
 
-
-
-
-
-
-
-
+    7)
+    echo "Exiting..."
+    exit 1;;
 
     *)
         echo -e "\033[1;31mInvalid choice!\033[0m"
